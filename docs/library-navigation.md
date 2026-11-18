@@ -1,0 +1,9 @@
+# Account navigation preference
+
+Existing authenticated GET/POST `library_input` now persists and echoes optional `ui_navigation` in the same user's existing `library-input` settings row. No route, store or action is added. Routes require no change: authenticated dispatch already selects the user's Store and runs local I/O off-loop.
+
+POST example: `{"ui_navigation":{"version":1,"section":"Connect","subject_id":"","repository_query":"Agent Commander"}}`. The response includes that exact `ui_navigation` alongside preserved `query`, `job`, `note` and any `repository_scope`. GET returns the saved value after reopening. An existing account-owned subject ID may replace the empty string. Omission preserves navigation; an explicit empty subject/query clears those selections. Initially unset preferences remain absent, allowing the frontend to detect unsupported or unsaved state.
+
+Exact section allowlist matches current frontend: Explore, Connect, Ask, Consolidate, Reuse, Revisit, Clean up, Maintenance, Expose. All four navigation fields are required when supplied; version must be integer 1 (not boolean), unknown fields are refused. Subject IDs must be empty or existing account-owned plain IDs of at most 200 characters. Repository query must be a string of at most 300 characters, empty allowed; line separators and NUL are refused. Query text is stored literally and never executed. Invalid writes leave all previous settings unchanged, including accompanying scope/input changes.
+
+UI582 contract: compare the echoed navigation value with the submitted value before reporting saved state. Saving/restoring navigation never starts a search, model stage, maintenance step, or other operation in the backend. Frontend restoration remains its owner's responsibility; this preference is presentation state, not an action replay log. Original direct repository search remains no-LLM/no-index and its fourteen focused regressions remain part of the final source gate.

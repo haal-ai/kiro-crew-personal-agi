@@ -1,0 +1,70 @@
+{
+  "name": "personal-hub",
+  "displayName": "Personal AGI",
+  "version": "0.14.6",
+  "description": "Automatically organize selected personal knowledge into clusters, connect evidence, answer questions and show daily Dreaming and Cleaning improvements.",
+  "author": "Personal AGI contributors",
+  "tags": [
+    "knowledge",
+    "workflows",
+    "decisions"
+  ],
+  "permissions": {
+    "network": true,
+    "api": [
+      "/api/apps/personal-hub/*",
+      "/api/apps/canvas/bootstrap",
+      "/api/apps/canvas/canvas",
+      "/api/artifacts",
+      "/api/artifacts/*",
+      "/api/artifact-folders",
+      "/api/knowledge/search-for-context",
+      "/api/knowledge/items",
+      "/api/knowledge/items/*",
+      "/api/knowledge/ingest",
+      "/api/knowledge/sources",
+      "/api/knowledge/sources/*",
+      "/api/apps/meetings/meetings",
+      "/api/apps/meetings/meetings/*",
+      "/api/apps/meetings/agents",
+      "/api/sessions/search",
+      "/api/sessions/*",
+      "/api/apps/presentation-forge/state",
+      "/api/apps/presentation-forge/output/*",
+      "/api/chat",
+      "/api/chat/*",
+      "/api/models",
+      "/api/usage/turns",
+      "/api/stt/transcribe",
+      "/api/optimizer/optimize",
+      "/api/sessions",
+      "/api/memory/stores",
+      "/api/memory/records"
+    ],
+    "storage": true
+  },
+  "agents": [
+    "agents/maintenance.json",
+    "agents/discovery.json"
+  ],
+  "extra": {
+    "maintenance_agent": "personal-hub-maintenance",
+    "discovery_agent": "personal-hub-discovery"
+  },
+  "backend": {
+    "hooks": {
+      "routes": "backend.routes:register_routes",
+      "on_shutdown": "backend.maintenance_integration:on_shutdown"
+    }
+  },
+  "ui": {
+    "entry": "index.mjs",
+    "pages": [
+      {
+        "route": "/apps/personal-hub",
+        "label": "Personal AGI",
+        "iconUrl": "icon.svg"
+      }
+    ]
+  }
+}

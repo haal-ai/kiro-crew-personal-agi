@@ -1,0 +1,21 @@
+__pycache__/
+*.pyc
+data/
+.app_secret
+installed.json
+node_modules/
+test-results/
+proof/preview/
+proof/demo/app-data/
+proof/demo-v011/app-data/
+proof/personal-hub-*.zip
+
+# Local-only verification and runtime state
+proof/
+test-results/
+release/
+*.sqlite3
+*.sqlite3-wal
+*.sqlite3-shm
+.env
+.env.*

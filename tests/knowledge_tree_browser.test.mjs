@@ -1,0 +1,25 @@
+import test from 'node:test';import assert from 'node:assert/strict';import{createRequire}from'node:module';import fs from'node:fs/promises';import path from'node:path';import os from'node:os';
+const host=process.env.KIROCREW_SOURCE;
+test('knowledge tree expands domains and subclusters, finds a child and stays usable on a narrow screen',{skip:!host,timeout:60000},async()=>{
+ const website=path.join(host,'website'),require=createRequire(path.join(website,'package.json')),{chromium}=require('playwright'),esbuild=require('esbuild');
+ const tmp=await fs.mkdtemp(path.join(os.tmpdir(),'knowledge-tree-')),proof=process.env.TREE_PREVIEW_DIR||tmp;await fs.mkdir(proof,{recursive:true});
+ const clusters=[{id:'inference',title:'LLM inference',summary:'How models are served and scaled.',subject_type:'technical',item_ids:['one']},{id:'kv',parent_id:'inference',title:'KV cache',summary:'Retaining attention state for reuse.',item_ids:['one']},{id:'agents',title:'Agent orchestration',summary:'Coordinating tools and agents.',item_ids:[]},{id:'paint',title:'Watercolour',summary:'Painting technique and practice.',subject_type:'mixed',item_ids:[]},{id:'new',title:'Newly discovered subject',summary:'Awaiting a domain proposal.',item_ids:[]}];
+ const domains=[{key:'ai',title:'AI systems',summary:'Serving models and coordinating agents.',root_ids:['inference','agents']},{key:'creative',title:'Creative practice',summary:'Art and technique.',root_ids:['paint']}];
+ const component=path.resolve(import.meta.dirname,'../ui/knowledge_tree.mjs');
+ const source=`import React,{useState}from'react';import{createRoot}from'react-dom/client';import Tree from ${JSON.stringify(component)};function App(){const[selected,onSelect]=useState(''),[filter,setFilter]=useState('');return React.createElement('main',{className:'pb'},React.createElement('h1',{},'Your knowledge, as a tree'),React.createElement('input',{'aria-label':'Find a subject',value:filter,onChange:e=>setFilter(e.target.value)}),React.createElement(Tree,{clusters:${JSON.stringify(clusters)},domains:${JSON.stringify(domains)},items:[{id:'one',status:'active',origin:{source_timestamp:'2026-01-01'}}],selected,onSelect,filter}),React.createElement('output',{'data-testid':'selected'},selected));}createRoot(document.getElementById('root')).render(React.createElement(App));`;
+ await esbuild.build({stdin:{contents:source,resolveDir:website},bundle:true,outfile:path.join(tmp,'app.js'),format:'esm',nodePaths:[path.join(website,'node_modules')],define:{'process.env.NODE_ENV':'"development"'}});
+ let browser;
+ try{
+  browser=await chromium.launch({headless:true,channel:'chrome'});const page=await browser.newPage({viewport:{width:1200,height:960}});page.setDefaultTimeout(10000);const errors=[];page.on('pageerror',e=>errors.push(e.message));
+  await page.route('http://tree.test/**',async route=>route.request().url().endsWith('/app.js')?route.fulfill({contentType:'text/javascript',body:await fs.readFile(path.join(tmp,'app.js'))}):route.fulfill({contentType:'text/html',body:'<!doctype html><html><meta name="viewport" content="width=device-width,initial-scale=1"><style>:root{--bg:#fafafa;--text:#20252b;--muted:#65717e;--border:#d9dfe6;--accent:#5061a6;--bg-hover:#edf0f6;--card:white}body{margin:0;background:var(--bg);color:var(--text);font:14px system-ui}main{max-width:1050px;margin:auto;padding:24px}button,input{font:inherit;color:inherit;background:var(--bg);border:1px solid var(--border);border-radius:7px;padding:9px}input{width:100%;box-sizing:border-box;margin:10px 0 18px}.pb-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.pb-between{justify-content:space-between}.pb-tag{font-size:11px;color:var(--muted)}*{box-sizing:border-box}@media(max-width:600px){main{padding:12px}}</style><div id="root"></div><script type="module" src="/app.js"></script></html>'}));
+  await page.goto('http://tree.test/');await page.getByRole('region',{name:'Knowledge tree'}).waitFor();
+  assert.equal(await page.getByRole('button',{name:'Open LLM inference',exact:true}).isVisible(),false);
+  await page.getByText('AI systems',{exact:true}).click();await page.getByRole('button',{name:'Open LLM inference',exact:true}).waitFor();
+  await page.getByRole('button',{name:'Expand all',exact:true}).click();await page.getByRole('button',{name:'Open KV cache',exact:true}).click();
+  assert.equal(await page.getByTestId('selected').textContent(),'kv');await page.screenshot({path:path.join(proof,'tree-domains-expanded.png'),fullPage:true});
+  await page.getByRole('button',{name:'Collapse all',exact:true}).click();await page.getByLabel('Find a subject',{exact:true}).fill('KV cache');
+  await page.getByRole('button',{name:'Open KV cache',exact:true}).waitFor();assert.equal(await page.getByRole('button',{name:'Open Watercolour',exact:true}).count(),0);
+  await page.setViewportSize({width:320,height:860});assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));await page.screenshot({path:path.join(proof,'tree-mobile-search.png'),fullPage:true});
+  assert.deepEqual(errors,[]);
+ }finally{await browser?.close();await fs.rm(tmp,{recursive:true,force:true});}
+});
